@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>记忆 · Flashcards con mnemotecnia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&family=Fraunces:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#211f1c;
+    --paper:#efe8d8;
+    --paper-soft:#e4dac2;
+    --seal:#a8402d;
+    --seal-dark:#7e2c21;
+    --bamboo:#55684a;
+    --gold:#b7935a;
+    --wash:#d9cfb4;
+    --indigo:#3c4a5e;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--ink);
+    background-image:
+      radial-gradient(circle at 12% 15%, rgba(183,147,90,0.10), transparent 42%),
+      radial-gradient(circle at 88% 85%, rgba(168,64,45,0.12), transparent 46%);
+    font-family:'Fraunces', serif;
+    color:var(--paper);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:26px 14px 60px;
+  }
+
+  header{text-align:center;margin-bottom:16px;max-width:520px;}
+  .brush-mark{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:50px;height:50px;border-radius:6px;background:var(--seal);color:var(--paper);
+    font-family:'Noto Serif SC', serif;font-size:25px;font-weight:900;
+    box-shadow:0 3px 0 var(--seal-dark);margin-bottom:8px;transform:rotate(-2deg);
+  }
+  h1{font-size:22px;font-weight:600;margin:0 0 4px;}
+  header p{
+    font-family:'IBM Plex Mono', monospace;font-size:11px;letter-spacing:0.06em;
+    text-transform:uppercase;color:var(--gold);margin:0;
+  }
+
+  .controls{
+    width:100%;max-width:440px;display:flex;flex-wrap:wrap;gap:8px;
+    justify-content:center;margin-bottom:16px;
+  }
+  .lesson-btn{
+    font-family:'IBM Plex Mono', monospace;font-size:12px;letter-spacing:0.04em;
+    background:transparent;border:1px solid var(--wash);color:var(--paper);opacity:0.55;
+    padding:7px 13px;border-radius:20px;cursor:pointer;transition:all .15s ease;
+  }
+  .lesson-btn:hover{opacity:0.85;}
+  .lesson-btn.active{background:var(--bamboo);border-color:var(--bamboo);opacity:1;color:#f5f2e8;}
+
+  .stage{width:100%;max-width:420px;perspective:1600px;}
+
+  .progress-row{
+    display:flex;justify-content:space-between;align-items:center;
+    font-family:'IBM Plex Mono', monospace;font-size:12px;color:var(--gold);
+    margin-bottom:10px;padding:0 4px;
+  }
+  .progress-track{flex:1;height:2px;background:var(--wash);opacity:0.3;margin:0 12px;position:relative;}
+  .progress-fill{position:absolute;left:0;top:0;bottom:0;background:var(--seal);transition:width .2s ease;}
+
+  .card{
+    position:relative;
+    min-height:400px;
+    cursor:pointer;
+    transform-style:preserve-3d;
+    transition:transform .5s cubic-bezier(.2,.9,.25,1);
+  }
+  .card.flipped{transform:rotateY(180deg);}
+
+  .face{
+    position:absolute;inset:0;
+    backface-visibility:hidden;
+    border-radius:4px;
+    display:flex;flex-direction:column;align-items:center;
+    padding:22px 20px;
+    background:var(--paper);
+    color:var(--ink);
+    box-shadow:0 18px 40px rgba(0,0,0,0.45), 0 0 0 1px rgba(0,0,0,0.06) inset;
+    background-image:repeating-linear-gradient(0deg, rgba(0,0,0,0.015) 0px, rgba(0,0,0,0.015) 1px, transparent 1px, transparent 3px);
+    overflow-y:auto;
+  }
+  .face.front{justify-content:center;}
+  .face.back{transform:rotateY(180deg);justify-content:flex-start;padding-top:52px;}
+
+  .lesson-tag{
+    position:absolute;top:14px;left:14px;
+    width:34px;height:34px;border-radius:4px;background:var(--seal);color:#f5ede2;
+    font-family:'Noto Serif SC', serif;font-weight:900;font-size:15px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 2px 0 var(--seal-dark);transform:rotate(-3deg);
+  }
+
+  .hanzi{font-family:'Noto Serif SC', serif;font-weight:600;font-size:92px;line-height:1;color:var(--ink);}
+  .hint{
+    margin-top:14px;font-family:'IBM Plex Mono', monospace;font-size:11px;
+    letter-spacing:0.08em;text-transform:uppercase;color:var(--seal);opacity:0.75;
+  }
+
+  .pinyin{
+    font-family:'IBM Plex Mono', monospace;font-size:22px;font-weight:600;
+    color:var(--seal);margin-bottom:4px;text-align:center;
+  }
+  .spanish{
+    font-family:'Fraunces', serif;font-style:italic;font-size:18px;
+    text-align:center;color:var(--ink);margin-bottom:14px;
+  }
+
+  .divider{width:36px;height:2px;background:var(--wash);margin:6px 0 14px;}
+
+  .radical-badge{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--indigo);color:#eef0e8;
+    font-family:'IBM Plex Mono', monospace;font-size:11px;
+    padding:4px 10px;border-radius:20px;margin-bottom:10px;
+  }
+  .radical-badge .rc{font-family:'Noto Serif SC', serif;font-size:15px;}
+
+  .mnemonic-box{
+    font-family:'Fraunces', serif;
+    font-size:14.5px;
+    line-height:1.55;
+    text-align:center;
+    color:var(--ink);
+    max-width:300px;
+    padding:0 4px;
+  }
+  .mnemonic-box strong{color:var(--seal);font-weight:600;}
+
+  .components-label{
+    font-family:'IBM Plex Mono', monospace;font-size:10px;letter-spacing:0.08em;
+    text-transform:uppercase;color:var(--gold);margin-bottom:8px;
+  }
+  .components-row{
+    display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;
+  }
+  .chip{
+    display:flex;flex-direction:column;align-items:center;
+    background:var(--paper-soft);border:1px solid var(--wash);
+    border-radius:6px;padding:6px 10px;min-width:52px;
+  }
+  .chip .cc{font-family:'Noto Serif SC', serif;font-size:22px;color:var(--ink);}
+  .chip .cm{font-family:'IBM Plex Mono', monospace;font-size:9px;color:var(--seal);margin-top:2px;text-align:center;}
+
+  .literal-combo{
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-size:12.5px;
+    color:var(--ink);
+    opacity:0.8;
+    text-align:center;
+    max-width:300px;
+  }
+
+  .no-breakdown{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--wash);
+    opacity:0.6;
+    text-align:center;
+    margin-top:6px;
+  }
+
+  .nav-row{
+    width:100%;max-width:420px;display:flex;justify-content:space-between;
+    align-items:center;margin-top:22px;gap:10px;
+  }
+  .nav-btn{
+    font-family:'IBM Plex Mono', monospace;font-size:12px;letter-spacing:0.05em;
+    text-transform:uppercase;background:transparent;border:1px solid var(--wash);
+    color:var(--paper);padding:11px 16px;border-radius:3px;cursor:pointer;flex:1;
+    transition:all .15s ease;
+  }
+  .nav-btn:hover{border-color:var(--gold);color:var(--gold);}
+  .nav-btn.primary{background:var(--seal);border-color:var(--seal);color:#f5ede2;}
+  .nav-btn.primary:hover{background:var(--seal-dark);color:#f5ede2;}
+
+  .shuffle-row{width:100%;max-width:420px;display:flex;justify-content:center;margin-top:12px;}
+  .shuffle-btn{
+    background:none;border:none;color:var(--gold);font-family:'IBM Plex Mono', monospace;
+    font-size:11px;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;opacity:0.75;
+  }
+  .shuffle-btn:hover{opacity:1;}
+
+  footer{margin-top:26px;font-family:'IBM Plex Mono', monospace;font-size:10px;color:var(--wash);opacity:0.4;text-align:center;}
+
+  @media (max-width:480px){
+    .hanzi{font-size:76px;}
+    .card{min-height:420px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brush-mark">忆</div>
+  <h1>Flashcards con mnemotecnia</h1>
+  <p>Radicales · asociaciones · lecciones 1–4</p>
+</header>
+
+<div class="controls" id="lessonControls"></div>
+
+<div class="stage">
+  <div class="progress-row">
+    <span id="posLabel">1 / 1</span>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <span id="knownLabel">0 vistas</span>
+  </div>
+  <div class="card" id="card">
+    <div class="face front">
+      <div class="lesson-tag" id="tagFront">L1</div>
+      <div class="hanzi" id="hanziFront">你</div>
+      <div class="hint">Toca para voltear</div>
+    </div>
+    <div class="face back" id="backFace">
+      <div class="lesson-tag" id="tagBack">L1</div>
+      <!-- contenido inyectado por JS -->
+    </div>
+  </div>
+</div>
+
+<div class="nav-row">
+  <button class="nav-btn" id="prevBtn">← Anterior</button>
+  <button class="nav-btn primary" id="nextBtn">Siguiente →</button>
+</div>
+<div class="shuffle-row">
+  <button class="shuffle-btn" id="shuffleBtn">⟲ Barajar mazo</button>
+</div>
+
+<footer>陆雨平 · 林娜 · 丁力波 · 王小云 · 宋华 · 马大为</footer>
+
+<script>
+// carácter -> [radical, mnemonic]
+const CHAR_INFO = {
+  "你": ["亻 persona", "亻 (persona) señala a 尔: esa persona eres tú."],
+  "好": ["女 + 子", "女 (mujer) y 子 (niño) juntos: una familia es algo bueno."],
+  "我": ["戈 lanza", "una persona sosteniendo una lanza 戈, defendiendo su propio yo."],
+  "叫": ["口 boca", "口 (boca) grita un nombre para llamarte."],
+  "请": ["讠 palabra", "讠 (hablar) con cortesía: por favor."],
+  "问": ["门 + 口", "una boca 口 detrás de una puerta 门, preguntando quién es."],
+  "姓": ["女 + 生", "女 (mujer) + 生 (nacer): tu apellido viene de tu linaje."],
+  "很": ["彳 paso", "caminas 彳 mucho: muy lejos, muy contento."],
+  "也": ["pictograma", "brazos abiertos diciendo '¡yo también!'"],
+  "在": ["土 tierra", "才 (talento) sobre 土 (tierra): estar presente, con los pies en la tierra."],
+  "吗": ["口 + 马", "口 (boca) + 马 (caballo): ¿un caballo que habla? suena a pregunta."],
+  "进": ["辶 caminar", "辶 (caminar) hacia 井 (un pozo): entras."],
+  "坐": ["土 tierra", "dos personas 人人 sentadas sobre la tierra 土."],
+  "呢": ["口 boca", "口 (boca) suaviza la pregunta al final de la frase."],
+  "忙": ["忄 corazón", "忄 (corazón) + 亡 (perder): tan ocupado que pierdes el tiempo."],
+  "不": ["pictograma", "una flecha que no llega a su destino: niega."],
+  "太": ["大 grande", "大 (grande) con un puntito extra: aún MÁS grande, demasiado."],
+  "他": ["亻 + 也", "亻 (persona) + 也 (también): él también es una persona."],
+  "她": ["女 + 也", "女 (mujer) + 也 (también): ella también."],
+  "困": ["囗 + 木", "un árbol 木 encerrado en un cuadro 囗: atrapado, con sueño."],
+  "渴": ["氵 agua", "氵 (agua): necesitas beber, tienes sed."],
+  "饿": ["饣 comida", "饣 (comida) + 我 (yo): yo necesito comer."],
+  "累": ["田 + 糸", "cargar hilos 糸 desde el campo 田 todo el día te deja cansado."],
+  "早": ["日 sol", "日 (sol) recién saliendo arriba: temprano en la mañana."],
+  "们": ["亻 persona", "亻 (persona) + 门 (puerta): un grupo de personas."],
+  "这": ["辶 caminar", "señalas algo cercano mientras caminas 辶 hacia ello."],
+  "是": ["日 + 正", "日 (sol) + 正 (correcto): bajo el sol, esto ES correcto."],
+  "刚": ["刂 cuchillo", "un corte 刂 reciente, acabado de hacer."],
+  "到": ["至 + 刂", "至 (llegar) justo a tiempo, con precisión 刂."],
+  "您": ["你 + 心", "你 (tú) + 心 (corazón): tú, con todo el respeto = usted."],
+  "哪": ["口 + 那", "口 (boca) preguntando sobre 那 (aquel): ¿cuál?"],
+  "国": ["囗 + 玉", "un tesoro/rey 玉 protegido dentro de fronteras 囗: un país."],
+  "人": ["pictograma", "dos piernas caminando: una persona de perfil."],
+  "学": ["冖 + 子", "un niño 子 bajo un techo 冖, estudiando."],
+  "大": ["pictograma", "una persona con los brazos bien abiertos: grande."],
+  "小": ["pictograma", "tres granitos de arena diminutos."],
+  "看": ["手 + 目", "una mano 手 hace visera sobre el ojo 目 para mirar mejor."],
+  "那": ["pictograma", "señalas algo lejano: aquel."],
+  "都": ["阝 ciudad", "toda la gente 者 de la ciudad 阝: todos."],
+  "要": ["西 + 女", "bajo el sol de occidente 西, alguien 女 desea algo."],
+  "吃": ["口 + 乞", "口 (boca) + 乞 (pedir): pides comida con la boca."],
+  "和": ["禾 + 口", "grano 禾 para todas las bocas 口: armonía, y."],
+  "饭": ["饣 comida", "饣 (radical de comida): lo que comes."],
+  "家": ["宀 + 豕", "un cerdo 豕 bajo un techo 宀: antiguamente, una familia próspera."],
+  "有": ["月 carne", "una mano sosteniendo carne 月: tienes algo."],
+  "几": ["pictograma", "una mesita con patas cortas: ¿cuántas hay?"],
+  "口": ["pictograma", "un cuadrado abierto: una boca."],
+  "的": ["白 + 勺", "partícula posesiva, una de las más frecuentes del idioma."],
+  "做": ["亻 persona", "una persona 亻 haciendo algo con sus manos."],
+  "个": ["pictograma", "un palito con techo: una unidad, un individuo."],
+  "两": ["pictograma", "una balanza con dos platillos iguales: dos."],
+  "还": ["辶 caminar", "辶 (caminar) un poco más allá: además."],
+  "谁": ["讠 + 隹", "讠 (hablar) + 隹 (pájaro): ¿quién dijo eso, un pajarito?"],
+  "没": ["氵 agua", "氵 (agua) que se hunde y desaparece: no hay."],
+  "狗": ["犭 animal", "犭 (radical de animal): un perro."],
+  "啊": ["口 boca", "口 (boca) exclamando al confirmar algo."],
+  "晚": ["日 + 免", "el sol 日 se escapa 免: se hace tarde, anochece."],
+  "真": ["pictograma", "diez 十 ojos 目 confirman que algo es verdad."],
+  "喝": ["口 boca", "口 (boca) bebiendo un líquido."],
+  "茶": ["艹 hierba", "艹 (planta): las hojas con las que se hace el té."],
+  "张": ["弓 + 长", "un arco 弓 extendido 长: algo plano y estirado."],
+  "女": ["pictograma", "una persona arrodillada con las manos cruzadas: mujer."],
+  "年": ["pictograma", "una persona cargando la cosecha 禾: un año de trabajo."],
+  "岁": ["山 montaña", "cada año 'subes' una montaña 山 más de edad."],
+  "天": ["一 + 大", "大 (grande) con una línea arriba: lo más grande de todo, el cielo/un día."],
+  "课": ["讠 + 果", "讠 (hablar) + 果 (fruto): de la clase sacas fruto, conocimiento."],
+  "水": ["pictograma", "líneas onduladas: una corriente de agua."],
+  "杯": ["木 madera", "木 (madera) con la que se hace una taza."],
+  "帅": ["巾 tela", "巾 (tela) bien puesta y elegante: guapo."],
+  "多": ["pictograma", "dos lunas/piezas 夕夕 apiladas: mucho."],
+  "点": ["灬 fuego", "los 4 puntitos 灬 marcan el punto exacto en el reloj."],
+  "半": ["八 dividir", "八 (dividir) algo en dos: la mitad."],
+  "刻": ["刂 cuchillo", "un corte 刂 en el tiempo: un cuarto de hora."],
+  "对": ["又 mano", "又 (mano) que confirma con un gesto: correcto."],
+  "去": ["土 tierra", "sales de la tierra 土 conocida, te vas."],
+  "吧": ["口 boca", "口 (boca) sugiriendo algo suavemente."],
+  "行": ["pictograma", "un cruce de caminos: puedes seguir, está bien."],
+  "差": ["羊 oveja", "algo se desvía del camino recto: falta, no cuadra."],
+  "分": ["刀 cuchillo", "刀 (cuchillo) que divide 八 el tiempo en minutos."],
+  "回": ["囗 encierro", "un cuadrado dentro de otro cuadrado: vuelves al mismo punto."],
+  "班": ["王 jade", "dos joyas 王王 separadas por un corte 刂: un grupo organizado."],
+  "听": ["口 boca", "口 (boca) y oído 斤: prestas atención al escuchar."],
+  "说": ["讠 palabra", "讠 (hablar) para decir algo."],
+  "男": ["田 + 力", "力 (fuerza) trabajando en el campo 田: tradicionalmente, el hombre."],
+  "少": ["小 pequeño", "小 (pequeño) con un trazo menos: aún más poco."],
+  "只": ["口 boca", "口 (boca) que dice 'solo uno'."],
+  "来": ["pictograma", "una persona con los brazos abiertos, caminando hacia ti."]
+};
+
+const DATA = [
+["你","nǐ","tú",1],["好","hǎo","bueno; bien",1],["我","wǒ","yo",1],["叫","jiào","llamarse",1],
+["请","qǐng","por favor",1],["问","wèn","preguntar",1],["请问","qǐngwèn","podría preguntar",1],
+["什么","shénme","qué",1],["名字","míngzi","nombre",1],["姓","xìng","apellidarse",1],
+["认识","rènshi","conocer",1],["很","hěn","muy",1],["高兴","gāoxìng","contento",1],["也","yě","también",1],
+["在","zài","estar",1],["吗","ma","(partícula sí/no)",1],["进","jìn","entrar",1],["坐","zuò","sentarse",1],
+["谢谢","xièxie","gracias",1],["最近","zuìjìn","últimamente",1],["怎么样","zěnmeyàng","cómo está",1],
+["呢","ne","(partícula elíptica)",1],["忙","máng","ocupado",1],["不","bù","no",1],["太","tài","demasiado",1],
+["他","tā","él",1],["她","tā","ella",1],["马大为","Mǎ Dàwéi","nombre (EE.UU.)",1],
+["宋华","Sòng Huá","nombre (China)",1],["丁力波","Dīng Lìbō","nombre (Canadá)",1],
+["林娜","Lín Nà","nombre (Reino Unido)",1],["困","kùn","soñoliento",1],["渴","kě","sediento",1],
+["饿","è","hambriento",1],["累","lèi","cansado",1],["还行","hái xíng","no está mal",1],
+["马马虎虎","mǎmǎhūhū","regular",1],
+["老师","lǎoshī","profesor/a",2],["早上","zǎoshang","mañana",2],["早","zǎo","temprano",2],
+["你们","nǐmen","vosotros/ustedes",2],["们","men","(sufijo plural)",2],["这","zhè","esto",2],
+["是","shì","ser",2],["朋友","péngyou","amigo/a",2],["刚","gāng","recién",2],["到","dào","llegar",2],
+["您","nín","usted",2],["贵姓","guìxìng","el apellido de uno",2],["哪","nǎ","cuál",2],["国","guó","país",2],
+["人","rén","persona",2],["学习","xuéxí","estudiar",2],["学","xué","estudiar",2],
+["汉语","Hànyǔ","idioma chino",2],["再见","zàijiàn","adiós",2],["陈","Chén","(apellido)",2],
+["北京","Běijīng","Beijing",2],["美国","Měiguó","Estados Unidos",2],["大","dà","grande",2],
+["小","xiǎo","pequeño",2],["看","kàn","mirar; ver",2],["那","nà","aquel",2],["都","dōu","todos; ambos",2],
+["要","yào","querer",2],["上海","Shànghǎi","Shanghai",2],["王小云","Wáng Xiǎoyún","nombre (China)",2],
+["点心","diǎnxin","bocadillos",2],["好吃","hǎochī","delicioso",2],["吃","chī","comer",2],
+["爸爸","bàba","papá",2],["喜欢","xǐhuan","gustar",2],["和","hé","y",2],["米饭","mǐfàn","arroz cocido",2],
+["饭","fàn","arroz; comida",2],["妈妈","māma","mamá",2],["面条儿","miàntiáor","tallarines",2],
+["饺子","jiǎozi","jiaozi",2],["包子","bāozi","baozi",2],
+["家","jiā","familia; casa",3],["有","yǒu","tener; haber",3],["几","jǐ","cuánto",3],
+["口","kǒu","(clasif. familia)",3],["的","de","(partícula posesiva)",3],["照片","zhàopiàn","foto",3],
+["做","zuò","hacer",3],["工作","gōngzuò","trabajar; trabajo",3],["医生","yīshēng","doctor/a",3],
+["弟弟","dìdi","hermano menor",3],["哥哥","gēge","hermano mayor",3],["一共","yígòng","en total",3],
+["个","gè","(clasificador general)",3],["两","liǎng","dos",3],["姐姐","jiějie","hermana mayor",3],
+["还","hái","además",3],["谁","shéi","quién",3],["妹妹","mèimei","hermana menor",3],
+["没有","méiyǒu","no tener; no hay",3],["没","méi","no",3],["狗","gǒu","perro",3],
+["贝贝","Bèibei","(nombre de perro)",3],["孩子","háizi","niño/a",3],["啊","a","(partícula confirm.)",3],
+["晚上","wǎnshang","noche",3],["晚","wǎn","tarde",3],["英语","Yīngyǔ","idioma inglés",3],
+["中国","Zhōngguó","China",3],["陆雨平","Lù Yǔpíng","nombre (reportero)",3],["真","zhēn","verdaderamente",3],
+["漂亮","piàoliang","hermoso; bonito",3],["喝","hē","beber",3],["茶","chá","té",3],
+["咖啡","kāfēi","café",3],["张","zhāng","(clasif. objetos planos)",3],["女儿","nǚ'ér","hija",3],
+["女","nǚ","femenino",3],["今年","jīnnián","este año",3],["年","nián","año",3],["岁","suì","año de edad",3],
+["今天","jīntiān","hoy",3],["天","tiān","día",3],["钢琴","gāngqín","piano",3],["课","kè","clase; curso",3],
+["商人","shāngrén","comerciante",3],["先生","xiānsheng","Sr.",3],["太太","tàitai","Sra.",3],
+["男朋友","nánpéngyou","novio",3],["女朋友","nǚpéngyou","novia",3],["橙汁","chéngzhī","jugo de naranja",3],
+["可乐","kělè","coca cola",3],["牛奶","niúnǎi","leche",3],["豆浆","dòujiāng","leche de soja",3],
+["水","shuǐ","agua",3],["杯","bēi","taza; vaso",3],["帅","shuài","guapo",3],["律师","lùshī","abogado/a",3],
+["记者","jìzhě","reportero/a",3],["服务员","fúwùyuán","camarero/a",3],["经理","jīnglǐ","gerente",3],
+["工程师","gōngchéngshī","ingeniero/a",3],["学生","xuésheng","estudiante",3],
+["明天","míngtiān","mañana (día)",4],["多","duō","mucho; más",4],["特别","tèbié","especialmente",4],
+["点","diǎn","en punto",4],["上午","shàngwǔ","mañana; antes mediodía",4],["半","bàn","mitad",4],
+["语法","yǔfǎ","gramática",4],["汉字","Hànzì","carácter chino",4],["下午","xiàwǔ","tarde",4],
+["刻","kè","cuarto de hora",4],["口语","kǒuyǔ","idioma hablado",4],["累","lèi","cansado",4],
+["对了","duìle","a propósito",4],["对","duì","sí; correcto",4],["时间","shíjiān","tiempo",4],
+["电影","diànyǐng","película",4],["一起","yìqǐ","juntos",4],["去","qù","ir",4],
+["吧","ba","(partícula sugerencia)",4],["恐怕","kǒngpà","me temo que",4],["行","xíng","estar bien",4],
+["练习","liànxí","practicar; ejercicio",4],["现在","xiànzài","ahora",4],["差","chà","faltar; carecer",4],
+["分","fēn","minuto",4],["回","huí","regresar",4],["学校","xuéxiào","escuela",4],["班","bān","clase",4],
+["活动","huódòng","actividad; evento",4],["听说","tīngshuō","se dice; enterarse",4],
+["听","tīng","escuchar",4],["说","shuō","decir; hablar",4],["女生","nǚshēng","estudiante femenina",4],
+["男生","nánshēng","estudiante masculino",4],["男","nán","masculino",4],["少","shǎo","poco",4],
+["只","zhǐ","solo",4],["多少","duōshao","cuánto",4],["有意思","yǒu yìsi","interesante",4],
+["意思","yìsi","significado",4],["来","lái","venir",4],["专业","zhuānyè","especialidad",4],
+["主意","zhúyi","idea",4]
+];
+
+let deck = [...DATA];
+let idx = 0;
+let flipped = false;
+let seen = new Set();
+let activeLesson = "all";
+
+const card = document.getElementById('card');
+const hanziFront = document.getElementById('hanziFront');
+const tagFront = document.getElementById('tagFront');
+const tagBack = document.getElementById('tagBack');
+const backFace = document.getElementById('backFace');
+const posLabel = document.getElementById('posLabel');
+const knownLabel = document.getElementById('knownLabel');
+const progressFill = document.getElementById('progressFill');
+const lessonControls = document.getElementById('lessonControls');
+
+const lessons = [
+  {id:'all', label:'Todas'},
+  {id:1, label:'L1'}, {id:2, label:'L2'}, {id:3, label:'L3'}, {id:4, label:'L4'},
+];
+lessons.forEach(l=>{
+  const btn = document.createElement('button');
+  btn.className = 'lesson-btn' + (l.id==='all' ? ' active' : '');
+  btn.textContent = l.label;
+  btn.addEventListener('click', ()=>{
+    activeLesson = l.id;
+    document.querySelectorAll('.lesson-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    rebuildDeck();
+  });
+  lessonControls.appendChild(btn);
+});
+
+function rebuildDeck(){
+  deck = activeLesson === 'all' ? [...DATA] : DATA.filter(d=>d[3]===activeLesson);
+  idx = 0;
+  flipped = false;
+  card.classList.remove('flipped');
+  render();
+}
+
+function buildBack(hanzi, pinyin, spanish, lesson){
+  tagBack.textContent = 'L'+lesson;
+
+  let html = `<div class="pinyin">${pinyin}</div><div class="spanish">${spanish}</div><div class="divider"></div>`;
+
+  const chars = Array.from(hanzi);
+  if(chars.length === 1 && CHAR_INFO[hanzi]){
+    const [radical, mnemonic] = CHAR_INFO[hanzi];
+    html += `
+      <div class="radical-badge"><span class="rc">${hanzi}</span> · ${radical}</div>
+      <div class="mnemonic-box">${mnemonic}</div>
+    `;
+  } else if(chars.length > 1){
+    const known = chars.filter(c => CHAR_INFO[c]);
+    if(known.length > 0){
+      html += `<div class="components-label">Componentes</div><div class="components-row">`;
+      chars.forEach(c=>{
+        if(CHAR_INFO[c]){
+          const meaning = CHAR_INFO[c][0].split(' ').slice(1).join(' ') || CHAR_INFO[c][0];
+          html += `<div class="chip"><div class="cc">${c}</div><div class="cm">${CHAR_INFO[c][0]}</div></div>`;
+        } else {
+          html += `<div class="chip"><div class="cc">${c}</div><div class="cm">·</div></div>`;
+        }
+      });
+      html += `</div>`;
+      if(known.length === chars.length){
+        html += `<div class="literal-combo">Une el sentido de cada pieza para recordar "${spanish}".</div>`;
+      }
+    } else {
+      html += `<div class="no-breakdown">Nombre propio / palabra sin desglose de radicales.</div>`;
+    }
+  } else {
+    html += `<div class="no-breakdown">Sin desglose disponible.</div>`;
+  }
+
+  backFace.innerHTML = `<div class="lesson-tag">L${lesson}</div>` + html;
+}
+
+function render(){
+  const [hanzi, pinyin, spanish, lesson] = deck[idx];
+  hanziFront.textContent = hanzi;
+  tagFront.textContent = 'L'+lesson;
+  buildBack(hanzi, pinyin, spanish, lesson);
+  posLabel.textContent = (idx+1) + ' / ' + deck.length;
+  seen.add(hanzi+lesson);
+  knownLabel.textContent = seen.size + ' vistas';
+  progressFill.style.width = (((idx+1)/deck.length)*100) + '%';
+}
+
+card.addEventListener('click', ()=>{
+  flipped = !flipped;
+  card.classList.toggle('flipped', flipped);
+});
+
+document.getElementById('nextBtn').addEventListener('click', ()=>{
+  idx = (idx+1) % deck.length;
+  flipped = false;
+  card.classList.remove('flipped');
+  render();
+});
+document.getElementById('prevBtn').addEventListener('click', ()=>{
+  idx = (idx-1+deck.length) % deck.length;
+  flipped = false;
+  card.classList.remove('flipped');
+  render();
+});
+document.getElementById('shuffleBtn').addEventListener('click', ()=>{
+  for(let i=deck.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [deck[i],deck[j]]=[deck[j],deck[i]];
+  }
+  idx = 0;
+  flipped = false;
+  card.classList.remove('flipped');
+  render();
+});
+
+document.addEventListener('keydown', (e)=>{
+  if(e.key==='ArrowRight') document.getElementById('nextBtn').click();
+  if(e.key==='ArrowLeft') document.getElementById('prevBtn').click();
+  if(e.key===' '){ e.preventDefault(); card.click(); }
+});
+
+render();
+</script>
+</body>
+</html>
