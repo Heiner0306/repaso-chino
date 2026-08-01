@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>先生 · Hoja de repaso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&family=Fraunces:ital,wght@0,500;0,700;1,500&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1c1b19;
+    --paper:#eae3d3;
+    --paper-soft:#e1d8c4;
+    --seal:#a63d2f;
+    --seal-dark:#7e2c21;
+    --bamboo:#5c6e49;
+    --gold:#b08d57;
+    --wash:#d8d2c0;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--ink);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(176,141,87,0.08), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(166,61,47,0.10), transparent 45%);
+    font-family:'Fraunces', serif;
+    color:var(--paper);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:26px 14px 60px;
+  }
+
+  header{text-align:center;margin-bottom:16px;max-width:520px;}
+  .brush-mark{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:48px;height:48px;border-radius:6px;background:var(--seal);color:var(--paper);
+    font-family:'Noto Serif SC', serif;font-size:24px;font-weight:900;
+    box-shadow:0 3px 0 var(--seal-dark);margin-bottom:8px;transform:rotate(-2deg);
+  }
+  h1{font-size:23px;font-weight:700;margin:0 0 4px;}
+  header p{
+    font-family:'IBM Plex Mono', monospace;font-size:11px;letter-spacing:0.06em;
+    text-transform:uppercase;color:var(--gold);margin:0;
+  }
+
+  .method-note{
+    max-width:480px;
+    background:rgba(176,141,87,0.09);
+    border:1px solid rgba(176,141,87,0.35);
+    border-radius:4px;
+    padding:10px 14px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    line-height:1.6;
+    color:var(--paper);
+    opacity:0.85;
+    margin-bottom:18px;
+    text-align:center;
+  }
+
+  .controls{
+    width:100%;max-width:560px;display:flex;flex-wrap:wrap;gap:8px;
+    justify-content:center;margin-bottom:10px;
+  }
+  .lesson-btn{
+    font-family:'IBM Plex Mono', monospace;font-size:12px;letter-spacing:0.04em;
+    background:transparent;border:1px solid var(--wash);color:var(--paper);opacity:0.55;
+    padding:7px 13px;border-radius:20px;cursor:pointer;transition:all .15s ease;
+  }
+  .lesson-btn:hover{opacity:0.85;}
+  .lesson-btn.active{background:var(--bamboo);border-color:var(--bamboo);opacity:1;color:#f5f2e8;}
+
+  .toolbar{
+    width:100%;max-width:560px;display:flex;justify-content:space-between;align-items:center;
+    margin:8px 0 16px;flex-wrap:wrap;gap:8px;
+  }
+  .stat{
+    font-family:'IBM Plex Mono', monospace;font-size:11px;color:var(--gold);
+  }
+  .tool-btns{display:flex;gap:8px;}
+  .tool-btn{
+    font-family:'IBM Plex Mono', monospace;font-size:11px;letter-spacing:0.04em;
+    text-transform:uppercase;background:transparent;border:1px solid var(--wash);
+    color:var(--paper);padding:8px 12px;border-radius:3px;cursor:pointer;transition:all .15s ease;
+  }
+  .tool-btn:hover{border-color:var(--gold);color:var(--gold);}
+  .tool-btn.warn:hover{border-color:var(--seal);color:var(--seal);}
+
+  .sheet{
+    width:100%;max-width:560px;
+    background:var(--paper);
+    border-radius:4px;
+    box-shadow:0 18px 40px rgba(0,0,0,0.45);
+    overflow:hidden;
+  }
+  .row{
+    display:grid;
+    grid-template-columns:1fr 1.3fr auto;
+    align-items:center;
+    padding:12px 14px;
+    border-bottom:1px solid var(--wash);
+    gap:10px;
+  }
+  .row:last-child{border-bottom:none;}
+  .row.known{opacity:0.4;}
+
+  .col-pinyin{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:16px;
+    color:var(--seal);
+  }
+  .col-spanish{
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-size:14px;
+    color:var(--ink);
+    opacity:0.85;
+  }
+  .col-hanzi{
+    font-family:'Noto Serif SC', serif;
+    font-size:28px;
+    color:var(--ink);
+    min-width:52px;
+    text-align:center;
+    cursor:pointer;
+    border-radius:4px;
+    padding:4px 6px;
+    transition:background .15s ease;
+    user-select:none;
+  }
+  .col-hanzi.hidden{
+    background:var(--ink);
+    color:var(--ink);
+    box-shadow:inset 0 0 0 1px var(--wash);
+  }
+  .col-hanzi.hidden::after{
+    content:'?';
+    color:var(--gold);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+  }
+  .col-hanzi.revealed{
+    background:transparent;
+  }
+
+  .mark-row{
+    display:flex;gap:4px;margin-top:4px;justify-content:center;
+  }
+  .mark-btn{
+    width:22px;height:22px;
+    border-radius:50%;
+    border:1px solid var(--wash);
+    background:transparent;
+    font-size:11px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    opacity:0.5;
+  }
+  .mark-btn.yes.active{background:var(--bamboo);border-color:var(--bamboo);opacity:1;color:#fff;}
+  .mark-btn.no.active{background:var(--seal);border-color:var(--seal);opacity:1;color:#fff;}
+
+  .lesson-divider{
+    padding:10px 14px;
+    background:var(--paper-soft);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--seal-dark);
+    font-weight:600;
+  }
+
+  footer{
+    margin-top:24px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    color:var(--wash);
+    opacity:0.4;
+    text-align:center;
+  }
+
+  @media print{
+    body{background:#fff;color:#000;padding:0;}
+    .controls,.toolbar,.method-note,header p,.brush-mark,footer,.mark-row{display:none !important;}
+    .sheet{box-shadow:none;}
+    .col-hanzi.hidden{background:#fff;box-shadow:none;border:1px solid #999;}
+    .col-hanzi.hidden::after{content:'';}
+    .row{break-inside:avoid;}
+  }
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1c1b19">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+if('serviceWorker' in navigator){
+window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
+}
+</script>
+
+</head>
+<body>
+
+<header>
+  <div class="brush-mark">默</div>
+  <h1>Hoja de repaso — método pinyin</h1>
+  <p>Adivina el carácter, luego revísalo</p>
+</header>
+
+<div class="method-note">
+  Ves el <strong>pinyin</strong> y el <strong>español</strong>. El carácter está tapado.
+  Recuérdalo de memoria y toca el cuadro negro para revelarlo. Marca ✓ si lo sabías o ✗ si no, así el repaso se enfoca en tus pendientes.
+</div>
+
+<div class="controls" id="lessonControls"></div>
+
+<div class="toolbar">
+  <span class="stat" id="statLabel">0 / 0 dominados</span>
+  <div class="tool-btns">
+    <button class="tool-btn" id="hideAllBtn">Ocultar todos</button>
+    <button class="tool-btn" id="onlyPendingBtn">Solo pendientes</button>
+    <button class="tool-btn warn" id="resetBtn">Reiniciar marcas</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet"></div>
+
+<footer>陆雨平 · 林娜 · 丁力波 · 王小云 · 宋华 · 马大为</footer>
+
+<script>
+const DATA = [
+["你","nǐ","tú",1],["好","hǎo","bueno; bien",1],["我","wǒ","yo",1],["叫","jiào","llamarse",1],
+["请","qǐng","por favor",1],["问","wèn","preguntar",1],["请问","qǐngwèn","podría preguntar",1],
+["什么","shénme","qué",1],["名字","míngzi","nombre",1],["姓","xìng","apellidarse",1],
+["认识","rènshi","conocer",1],["很","hěn","muy",1],["高兴","gāoxìng","contento",1],["也","yě","también",1],
+["在","zài","estar",1],["吗","ma","(partícula sí/no)",1],["进","jìn","entrar",1],["坐","zuò","sentarse",1],
+["谢谢","xièxie","gracias",1],["最近","zuìjìn","últimamente",1],["怎么样","zěnmeyàng","cómo está",1],
+["呢","ne","(partícula elíptica)",1],["忙","máng","ocupado",1],["不","bù","no",1],["太","tài","demasiado",1],
+["他","tā","él",1],["她","tā","ella",1],["马大为","Mǎ Dàwéi","nombre (EE.UU.)",1],
+["宋华","Sòng Huá","nombre (China)",1],["丁力波","Dīng Lìbō","nombre (Canadá)",1],
+["林娜","Lín Nà","nombre (Reino Unido)",1],["困","kùn","soñoliento",1],["渴","kě","sediento",1],
+["饿","è","hambriento",1],["累","lèi","cansado",1],["还行","hái xíng","no está mal",1],
+["马马虎虎","mǎmǎhūhū","regular",1],
+["老师","lǎoshī","profesor/a",2],["早上","zǎoshang","mañana",2],["早","zǎo","temprano",2],
+["你们","nǐmen","vosotros/ustedes",2],["们","men","(sufijo plural)",2],["这","zhè","esto",2],
+["是","shì","ser",2],["朋友","péngyou","amigo/a",2],["刚","gāng","recién",2],["到","dào","llegar",2],
+["您","nín","usted",2],["贵姓","guìxìng","el apellido de uno",2],["哪","nǎ","cuál",2],["国","guó","país",2],
+["人","rén","persona",2],["学习","xuéxí","estudiar",2],["学","xué","estudiar",2],
+["汉语","Hànyǔ","idioma chino",2],["再见","zàijiàn","adiós",2],["陈","Chén","(apellido)",2],
+["北京","Běijīng","Beijing",2],["美国","Měiguó","Estados Unidos",2],["大","dà","grande",2],
+["小","xiǎo","pequeño",2],["看","kàn","mirar; ver",2],["那","nà","aquel",2],["都","dōu","todos; ambos",2],
+["要","yào","querer",2],["上海","Shànghǎi","Shanghai",2],["王小云","Wáng Xiǎoyún","nombre (China)",2],
+["点心","diǎnxin","bocadillos",2],["好吃","hǎochī","delicioso",2],["吃","chī","comer",2],
+["爸爸","bàba","papá",2],["喜欢","xǐhuan","gustar",2],["和","hé","y",2],["米饭","mǐfàn","arroz cocido",2],
+["饭","fàn","arroz; comida",2],["妈妈","māma","mamá",2],["面条儿","miàntiáor","tallarines",2],
+["饺子","jiǎozi","jiaozi",2],["包子","bāozi","baozi",2],
+["家","jiā","familia; casa",3],["有","yǒu","tener; haber",3],["几","jǐ","cuánto",3],
+["口","kǒu","(clasif. familia)",3],["的","de","(partícula posesiva)",3],["照片","zhàopiàn","foto",3],
+["做","zuò","hacer",3],["工作","gōngzuò","trabajar; trabajo",3],["医生","yīshēng","doctor/a",3],
+["弟弟","dìdi","hermano menor",3],["哥哥","gēge","hermano mayor",3],["一共","yígòng","en total",3],
+["个","gè","(clasificador general)",3],["两","liǎng","dos",3],["姐姐","jiějie","hermana mayor",3],
+["还","hái","además",3],["谁","shéi","quién",3],["妹妹","mèimei","hermana menor",3],
+["没有","méiyǒu","no tener; no hay",3],["没","méi","no",3],["狗","gǒu","perro",3],
+["贝贝","Bèibei","(nombre de perro)",3],["孩子","háizi","niño/a",3],["啊","a","(partícula confirm.)",3],
+["晚上","wǎnshang","noche",3],["晚","wǎn","tarde",3],["英语","Yīngyǔ","idioma inglés",3],
+["中国","Zhōngguó","China",3],["陆雨平","Lù Yǔpíng","nombre (reportero)",3],["真","zhēn","verdaderamente",3],
+["漂亮","piàoliang","hermoso; bonito",3],["喝","hē","beber",3],["茶","chá","té",3],
+["咖啡","kāfēi","café",3],["张","zhāng","(clasif. objetos planos)",3],["女儿","nǚ'ér","hija",3],
+["女","nǚ","femenino",3],["今年","jīnnián","este año",3],["年","nián","año",3],["岁","suì","año de edad",3],
+["今天","jīntiān","hoy",3],["天","tiān","día",3],["钢琴","gāngqín","piano",3],["课","kè","clase; curso",3],
+["商人","shāngrén","comerciante",3],["先生","xiānsheng","Sr.",3],["太太","tàitai","Sra.",3],
+["男朋友","nánpéngyou","novio",3],["女朋友","nǚpéngyou","novia",3],["橙汁","chéngzhī","jugo de naranja",3],
+["可乐","kělè","coca cola",3],["牛奶","niúnǎi","leche",3],["豆浆","dòujiāng","leche de soja",3],
+["水","shuǐ","agua",3],["杯","bēi","taza; vaso",3],["帅","shuài","guapo",3],["律师","lùshī","abogado/a",3],
+["记者","jìzhě","reportero/a",3],["服务员","fúwùyuán","camarero/a",3],["经理","jīnglǐ","gerente",3],
+["工程师","gōngchéngshī","ingeniero/a",3],["学生","xuésheng","estudiante",3],
+["明天","míngtiān","mañana (día)",4],["多","duō","mucho; más",4],["特别","tèbié","especialmente",4],
+["点","diǎn","en punto",4],["上午","shàngwǔ","mañana; antes mediodía",4],["半","bàn","mitad",4],
+["语法","yǔfǎ","gramática",4],["汉字","Hànzì","carácter chino",4],["下午","xiàwǔ","tarde",4],
+["刻","kè","cuarto de hora",4],["口语","kǒuyǔ","idioma hablado",4],["累","lèi","cansado",4],
+["对了","duìle","a propósito",4],["对","duì","sí; correcto",4],["时间","shíjiān","tiempo",4],
+["电影","diànyǐng","película",4],["一起","yìqǐ","juntos",4],["去","qù","ir",4],
+["吧","ba","(partícula sugerencia)",4],["恐怕","kǒngpà","me temo que",4],["行","xíng","estar bien",4],
+["练习","liànxí","practicar; ejercicio",4],["现在","xiànzài","ahora",4],["差","chà","faltar; carecer",4],
+["分","fēn","minuto",4],["回","huí","regresar",4],["学校","xuéxiào","escuela",4],["班","bān","clase",4],
+["活动","huódòng","actividad; evento",4],["听说","tīngshuō","se dice; enterarse",4],
+["听","tīng","escuchar",4],["说","shuō","decir; hablar",4],["女生","nǚshēng","estudiante femenina",4],
+["男生","nánshēng","estudiante masculino",4],["男","nán","masculino",4],["少","shǎo","poco",4],
+["只","zhǐ","solo",4],["多少","duōshao","cuánto",4],["有意思","yǒu yìsi","interesante",4],
+["意思","yìsi","significado",4],["来","lái","venir",4],["专业","zhuānyè","especialidad",4],
+["主意","zhúyi","idea",4]
+];
+
+let activeLesson = 'all';
+let onlyPending = false;
+let marks = JSON.parse(localStorage.getItem('zhMarks') || '{}'); // key: hanzi+lesson -> 'yes'|'no'
+let revealedSet = new Set();
+
+const lessonControls = document.getElementById('lessonControls');
+const sheet = document.getElementById('sheet');
+const statLabel = document.getElementById('statLabel');
+
+const lessons = [
+  {id:'all', label:'Todas'},
+  {id:1, label:'L1'}, {id:2, label:'L2'}, {id:3, label:'L3'}, {id:4, label:'L4'},
+];
+lessons.forEach(l=>{
+  const btn = document.createElement('button');
+  btn.className = 'lesson-btn' + (l.id==='all' ? ' active' : '');
+  btn.textContent = l.label;
+  btn.addEventListener('click', ()=>{
+    activeLesson = l.id;
+    document.querySelectorAll('.lesson-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  });
+  lessonControls.appendChild(btn);
+});
+
+function keyOf(item){ return item[0] + '_' + item[3]; }
+
+function render(){
+  sheet.innerHTML = '';
+  revealedSet.clear();
+
+  let filtered = activeLesson === 'all' ? DATA : DATA.filter(d => d[3] === activeLesson);
+  if(onlyPending){
+    filtered = filtered.filter(d => marks[keyOf(d)] !== 'yes');
+  }
+
+  let lastLesson = null;
+  let knownCount = 0;
+
+  filtered.forEach(item => {
+    const [hanzi, pinyin, spanish, lesson] = item;
+    const k = keyOf(item);
+
+    if(activeLesson === 'all' && lesson !== lastLesson){
+      const divider = document.createElement('div');
+      divider.className = 'lesson-divider';
+      divider.textContent = 'Lección ' + lesson;
+      sheet.appendChild(divider);
+      lastLesson = lesson;
+    }
+
+    const row = document.createElement('div');
+    row.className = 'row' + (marks[k]==='yes' ? ' known' : '');
+
+    const colPinyin = document.createElement('div');
+    colPinyin.className = 'col-pinyin';
+    colPinyin.textContent = pinyin;
+
+    const colSpanish = document.createElement('div');
+    colSpanish.className = 'col-spanish';
+    colSpanish.textContent = spanish;
+
+    const wrap = document.createElement('div');
+
+    const colHanzi = document.createElement('div');
+    colHanzi.className = 'col-hanzi hidden';
+    colHanzi.textContent = hanzi;
+    colHanzi.addEventListener('click', ()=>{
+      colHanzi.classList.toggle('hidden');
+      colHanzi.classList.toggle('revealed');
+    });
+    wrap.appendChild(colHanzi);
+
+    const markRow = document.createElement('div');
+    markRow.className = 'mark-row';
+    const yesBtn = document.createElement('button');
+    yesBtn.className = 'mark-btn yes' + (marks[k]==='yes' ? ' active' : '');
+    yesBtn.textContent = '✓';
+    yesBtn.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      marks[k] = marks[k]==='yes' ? null : 'yes';
+      localStorage.setItem('zhMarks', JSON.stringify(marks));
+      render();
+    });
+    const noBtn = document.createElement('button');
+    noBtn.className = 'mark-btn no' + (marks[k]==='no' ? ' active' : '');
+    noBtn.textContent = '✗';
+    noBtn.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      marks[k] = marks[k]==='no' ? null : 'no';
+      localStorage.setItem('zhMarks', JSON.stringify(marks));
+      render();
+    });
+    markRow.appendChild(yesBtn);
+    markRow.appendChild(noBtn);
+    wrap.appendChild(markRow);
+
+    if(marks[k]==='yes') knownCount++;
+
+    row.appendChild(colPinyin);
+    row.appendChild(colSpanish);
+    row.appendChild(wrap);
+    sheet.appendChild(row);
+  });
+
+  const totalCount = activeLesson === 'all' ? DATA.length : DATA.filter(d=>d[3]===activeLesson).length;
+  statLabel.textContent = knownCount + ' / ' + totalCount + ' dominados';
+}
+
+document.getElementById('hideAllBtn').addEventListener('click', ()=>{
+  document.querySelectorAll('.col-hanzi').forEach(el=>{
+    el.classList.add('hidden');
+    el.classList.remove('revealed');
+  });
+});
+
+document.getElementById('onlyPendingBtn').addEventListener('click', function(){
+  onlyPending = !onlyPending;
+  this.style.color = onlyPending ? 'var(--seal)' : '';
+  this.style.borderColor = onlyPending ? 'var(--seal)' : '';
+  this.textContent = onlyPending ? 'Mostrar todos' : 'Solo pendientes';
+  render();
+});
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  if(confirm('¿Borrar todas las marcas de ✓ y ✗?')){
+    marks = {};
+    localStorage.setItem('zhMarks', '{}');
+    render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
